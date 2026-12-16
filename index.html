@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#047857" />
+  <meta name="description" content="ГНМ life — справочник, поиск и личные заметки" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>ГНМ life</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f3f5f8;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-pb { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)); }
+    .safe-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.18s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-100">
+  <div id="app-shell" class="w-full max-w-md min-h-screen bg-slate-50 shadow-xl flex flex-col relative border-x border-slate-200/80">
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-slate-900">ГНМ life</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500">5 Биологических Законов</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-backup" type="button" title="Резервная копия и настройки" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition">
+          <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-4 safe-pb space-y-4">
+      <!-- Dynamic view renders here -->
+    </main>
+
+    <!-- Bottom Navigation Bar (Android style) -->
+    <nav class="fixed bottom-0 w-full max-w-md z-30 bg-white/95 backdrop-blur border-t border-slate-200 safe-nav">
+      <div class="grid grid-cols-4 h-16">
+        <button type="button" data-tab="guide" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span>Справочник</span>
+        </button>
+        <button type="button" data-tab="search" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition">
+          <i data-lucide="search" class="w-5 h-5"></i>
+          <span>Поиск</span>
+        </button>
+        <button type="button" data-tab="wizard" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition">
+          <i data-lucide="git-branch" class="w-5 h-5"></i>
+          <span>Разбор СДХ</span>
+        </button>
+        <button type="button" data-tab="notes" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition relative">
+          <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+          <span>Заметки</span>
+          <span id="notes-badge" class="hidden absolute top-1.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Modal Overlay -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-panel" class="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h3 id="modal-title" class="text-base font-bold text-slate-900 truncate pr-2">Детали</h3>
+          <button id="modal-close" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="modal-body" class="p-4 overflow-y-auto space-y-3 text-sm text-slate-700"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-text">Готово</span>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DATA: 5 BZP, GERM LAYERS, SYMPTOMS/ORGANS ====================
+    const FIVE_LAWS = [
+      {
+        num: 1,
+        title: "1-й БЗП: Железное правило рака",
+        subtitle: "СДХ и синхронность Психика – Мозг – Орган",
+        points: [
+          "Каждая СБП (Специальная Биологическая Программа) запускается Синдромом Дирка Хамера (СДХ): острым, драматичным, неожиданным и изолированно воспринятым шоковым событием.",
+          "Содержание конфликта в момент СДХ мгновенно определяет локализацию Очага Хамера (ОХ) в мозге и конкретный орган.",
+          "СБП протекает абсолютно синхронно на всех трёх уровнях: Психика, Мозг и Орган."
+        ]
+      },
+      {
+        num: 2,
+        title: "2-й БЗП: Закон двухфазности всех СБП",
+        subtitle: "При условии разрешения конфликта (конфликтолиза)",
+        points: [
+          "Нормотония: естественный ритм день/ночь.",
+          "СА-фаза (активная фаза конфликта): симпатикотония — холодные конечности, потеря аппетита, навязчивые мысли о конфликте, бессонница с 3–4 утра.",
+          "КЛ (конфликтолиз): момент разрешения конфликта.",
+          "PCL-A (экссудативная фаза восстановления): ваготония — усталость, тепло, отёк на органе и в ОХ мозга, температура, головная боль.",
+          "Эпикризис: короткий резкий возврат в симпатикотонию в середине фазы восстановления для «выжимания» отёка (озноб, спазмы, пик симптомов).",
+          "PCL-B (фаза рубцевания): выход воды (мочегонная фаза), нормализация ткани и возврат в нормотонию."
+        ]
+      },
+      {
+        num: 3,
+        title: "3-й БЗП: Онтогенетическая система СБП",
+        subtitle: "Древний мозг vs Новый мозг",
+        points: [
+          "Древний мозг (ствол и мозжечок — энтодерма и старая мезодерма): в СА-фазе идёт рост клеток (плюс-ткань) или усиление функции; в PCL-фазе — распад лишних клеток с помощью грибков и микобактерий.",
+          "Новый мозг (паренхима и кора — новая мезодерма и эктодерма): в СА-фазе идёт убыль клеток (некроз, изъязвление) или снижение функции; в PCL-фазе — восполнение ткани (отёк, деление клеток, воспаление)."
+        ]
+      },
+      {
+        num: 4,
+        title: "4-й БЗП: Онтогенетическая система микроорганизмов",
+        subtitle: "Микробы — наши биологические хирурги",
+        points: [
+          "Грибки и микобактерии (например, палочка Коха): работают в тканях энтодермы и частично старой мезодермы. Разрушают клеточный прирост после КЛ (ночная потливость).",
+          "Бактерии: работают в тканях мезодермы (старой и новой) — помогают как в распаде (мозжечок), так и в восстановлении и рубцевании (паренхима).",
+          "Вирусы (если рассматривать их участие по модели Хамера): работают исключительно в тканях эктодермы, помогая восстанавливать изъязвлённый плоский эпителий."
+        ]
+      },
+      {
+        num: 5,
+        title: "5-й БЗП: Квинтэссенция (биологический смысл)",
+        subtitle: "Ничего «злокачественного» — всё целесообразно",
+        points: [
+          "Каждая СБП — это осмысленная биологическая программа природы, созданная для помощи организму в решении неожиданного конфликта выживания.",
+          "У тканей Древнего мозга биологический смысл лежит в СА-фазе (больше клеток = больше секрета, защиты или переваривания).",
+          "У тканей Новой мезодермы биологический смысл лежит в конце PCL-фазы (ткань становится прочнее, чем до конфликта — «люкс-группа»)."
+        ]
+      }
+    ];
+
+    const GERM_LAYERS = [
+      {
+        id: "endo",
+        name: "Энтодерма",
+        brain: "Ствол мозга",
+        colorName: "Жёлтый",
+        badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
+        accentBorder: "border-l-4 border-l-amber-400",
+        dotClass: "bg-amber-400",
+        conflictType: "Кусковые конфликты (проглотить, переварить, избавиться, удержать «кусок» воздуха, пищи, воды, информации).",
+        caPhase: "Рост клеток (аденокарцинома) или гиперсекреция для лучшего усвоения/удаления куска.",
+        pclPhase: "Казеозный распад прироста грибками/микобактериями, ночная потливость (или инкапсуляция при их отсутствии).",
+        laterality: "Правило латеральности НЕ применяется. Важен только принцип «входного» (правая сторона глотки/кишечника — захватить) и «выходного» (левая — избавиться) куска."
+      },
+      {
+        id: "old_meso",
+        name: "Старая мезодерма",
+        brain: "Мозжечок",
+        colorName: "Оранжевый",
+        badgeClass: "bg-orange-100 text-orange-900 border-orange-300",
+        accentBorder: "border-l-4 border-l-orange-500",
+        dotClass: "bg-orange-500",
+        conflictType: "Конфликты атаки на целостность, защиты («броня»), обезображивания, осквернения, а также ссоры/заботы в «гнезде».",
+        caPhase: "Уплотнение и рост клеток (меланома, аденоидный рост в молочной железе, утолщение плевры/брюшины).",
+        pclPhase: "Распад клеток с участием бактерий/грибков, отёк, выделения с неприятным запахом, температура.",
+        laterality: "Правило латеральности ПРИМЕНЯЕТСЯ (перекрёстно: правое полушарие мозжечка — левая сторона тела, левое — правая). Для правши: левая сторона — мать/ребёнок, правая — партнёр."
+      },
+      {
+        id: "new_meso",
+        name: "Новая мезодерма",
+        brain: "Паренхима больших полушарий",
+        colorName: "Оранжево-красный",
+        badgeClass: "bg-orange-50 text-rose-900 border-orange-400",
+        accentBorder: "border-l-4 border-l-orange-600",
+        dotClass: "bg-orange-600",
+        conflictType: "Конфликты самообесценивания (СБТ) — от лёгкого до глубокого («я не справляюсь», «я слабый/некрасивый/неподходящий»).",
+        caPhase: "Некроз, остеолиз, истончение или атрофия ткани (обычно без боли).",
+        pclPhase: "Интенсивное восстановление, отёк, боль (например, растяжение надкостницы), лейкоцитоз, усталость. В конце PCL ткань становится прочнее («люкс-группа»).",
+        laterality: "Правило латеральности ПРИМЕНЯЕТСЯ (перекрёстно). Локальное самообесценивание также привязано к конкретной зоне тела."
+      },
+      {
+        id: "ecto",
+        name: "Эктодерма",
+        brain: "Кора больших полушарий",
+        colorName: "Красный",
+        badgeClass: "bg-rose-100 text-rose-900 border-rose-300",
+        accentBorder: "border-l-4 border-l-rose-500",
+        dotClass: "bg-rose-500",
+        conflictType: "Территориальные конфликты (страх, злость, потеря, маркировка), конфликты разделения, страха-испуга, отвращения, моторные конфликты.",
+        caPhase: "Изъязвление плоского эпителия (или потеря функции — онемение, паралич, диабет). На слизистых глотки/желудка — боль в СА-фазе; на коже — онемение и забывчивость.",
+        pclPhase: "Восстановление язв, отёк, зуд, покраснение, температура. В эпикризисе — пик (спазмы, судороги, абсанс, мигрень, сердечный приступ).",
+        laterality: "Правило латеральности и гормональный статус (уровень эстрогена/тестостерона) ПРИМЕНЯЮТСЯ для территориальной зоны коры."
+      }
+    ];
+
+    const GNM_DATABASE = [
+      {
+        id: "lungs_alveoli",
+        organ: "Лёгкие (альвеолы)",
+        symptoms: "Узелки в лёгких, одышка, ночной пот, кашель с мокротой (в PCL)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Конфликт страха смерти (за себя или за другого человека; ощущение «я задыхаюсь / мне не хватает воздуха жизни»).",
+        ca: "Рост альвеолярных клеток (аденокарцинома), чтобы увеличить площадь газообмена и усвоить больше воздуха.",
+        pcl: "Казеозный распад туберкулёзными бактериями, ночной пот, кашель, усталость (при наличии микробов) или инкапсуляция.",
+        meaning: "Увеличить поглощение кислорода в критический момент угрозы жизни.",
+        laterality: "Не зависит от латеральности (один или множество очагов — страх за себя или за других)."
+      },
+      {
+        id: "bronchi",
+        organ: "Бронхи (слизистая и мускулатура)",
+        symptoms: "Бронхит, сухой кашель, спазмы, бронхиальная астма (при 2-х СБП)",
+        layerId: "ecto",
+        brain: "Кора (территориальная зона)",
+        conflict: "Конфликт территориального страха (угроза вторжения на территорию, «враг у ворот»).",
+        ca: "Изъязвление слизистой бронхов для расширения просвета и лучшего вдоха (часто незаметно).",
+        pcl: "Отёк слизистой, заложенность в груди, кашель, усталость. В эпикризисе — сильный спазм/приступ кашля.",
+        meaning: "Расширить дыхательные пути, чтобы набрать больше воздуха и отразить угрозу.",
+        laterality: "Зависит от латеральности и гормонального статуса (правша мужчина — в норме реагирует на территориальный страх)."
+      },
+      {
+        id: "kidney_tubules",
+        organ: "Почки — собирательные трубочки (СКТ)",
+        symptoms: "Задержка воды, отёки, быстрый набор веса, мало мочи (Синдром!)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Конфликт беженца / экзистенциальный конфликт («я остался совсем один», «меня вырвали из среды», «я потерял всё / страх больницы»).",
+        ca: "Усиление реабсорбции воды, задержка жидкости, рост клеток в собирательных трубочках. В сочетании с любой PCL-фазой даёт «Синдром» (резкое усиление отёков!).",
+        pcl: "Выход лишней воды (обильное мочеиспускание), распад клеток, ночная потливость.",
+        meaning: "Удержать жизненно важную воду в организме, когда «выбросило на берег».",
+        laterality: "Правая/левая почка не зависят от хлопкового теста."
+      },
+      {
+        id: "stomach_small",
+        organ: "Желудок (малая кривизна), ДПК",
+        symptoms: "Боль в желудке, гастрит, изжога, язва желудка",
+        layerId: "ecto",
+        brain: "Кора (территориальная зона)",
+        conflict: "Конфликт территориальной злости («не могу переварить эту несправедливость / выходку на своей территории»).",
+        ca: "Изъязвление плоского эпителия. Боль и спазмы возникают именно в СА-фазе!",
+        pcl: "Восстановление слизистой, отёк, временное снижение боли (но в эпикризисе — резкая боль, возможна рвота или кровотечение).",
+        meaning: "Увеличить просвет желудка, чтобы «протолкнуть» или переварить тяжёлую ситуацию.",
+        laterality: "Применяется правило латеральности и гормонального статуса."
+      },
+      {
+        id: "stomach_big",
+        organ: "Желудок (большая кривизна)",
+        symptoms: "Тяжесть, полипы, слизь, ночная потливость (в PCL)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Кусковой конфликт («не могу переварить полученный кусок» — неприятное известие, обман, финансовая потеря).",
+        ca: "Рост железистой ткани для выработки большего количества соляной кислоты и ферментов.",
+        pcl: "Распад прироста грибками/бактериями, неприятный запах изо рта, ночная потливость.",
+        meaning: "Выработать больше пищеварительного сока для расщепления «неперевариваемого куска».",
+        laterality: "Не зависит от латеральности."
+      },
+      {
+        id: "intestine_colon",
+        organ: "Толстый кишечник",
+        symptoms: "Колики, диарея со слизью/кровью (в PCL), запоры (в СА), полипы",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Подлый, уродливый, неперевариваемый кусковой конфликт («меня предали», «подлая ситуация, от которой не могу избавиться»).",
+        ca: "Рост клеток (аденокарцинома), повышение перистальтики или спазм.",
+        pcl: "Распад клеток с кровью и слизью, диарея, ночная потливость.",
+        meaning: "Переварить или быстрее протолкнуть «подлый кусок» к выходу.",
+        laterality: "Восходящая часть — захватить/переварить; нисходящая/сигма — избавиться."
+      },
+      {
+        id: "liver_parenchyma",
+        organ: "Печень (паренхима)",
+        symptoms: "Узлы в печени, ночной пот, слабость (в PCL)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Конфликт страха голода (буквально или символически: «не хватит денег на еду / на жизнь», «как я прокормлю семью»).",
+        ca: "Рост клеток паренхимы печени (один узел — за другого, множество — за себя).",
+        pcl: "Распад узлов, ночная потливость, снижение показателей.",
+        meaning: "Увеличить объём печени, чтобы максимально эффективно запасать и перерабатывать питательные вещества.",
+        laterality: "Не зависит от латеральности."
+      },
+      {
+        id: "thyroid",
+        organ: "Щитовидная железа (фолликулы)",
+        symptoms: "Гипертиреоз (в СА), узлы, гипотиреоз (при зависшем PCL)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Конфликт «недостаточно быстро» (правая доля — не успел схватить нужный кусок; левая — не успел избавиться от опасного куска).",
+        ca: "Рост клеток и усиленная выработка тироксина, чтобы ускорить обмен веществ и «успеть».",
+        pcl: "Распад прироста (или образование кист), нормализация гормонов.",
+        meaning: "Ускорить метаболизм и реакции, чтобы успеть догнать желаемое или убежать от нежелательного.",
+        laterality: "Правая доля = входной кусок; левая = выходной кусок."
+      },
+      {
+        id: "skin_epidermis",
+        organ: "Кожа — эпидермис",
+        symptoms: "Сухость, шелушение (в СА); покраснение, зуд, сыпь, экзема, дерматит (в PCL)",
+        layerId: "ecto",
+        brain: "Сенсорная кора",
+        conflict: "Конфликт разделения (потеря физического контакта или желание разорвать неприятный контакт).",
+        ca: "Изъязвление эпидермиса, шероховатость, снижение чувствительности кожи + кратковременная забывчивость.",
+        pcl: "Восстановление кожи: покраснение, отёк, зуд, жжение, высыпания (экзема, нейродермит, крапивница).",
+        meaning: "Снизить чувствительность в СА-фазе, чтобы временно не ощущать боль от разлуки.",
+        laterality: "Применяется латеральность! Внутренняя сторона (объятия) — хочу контакта; внешняя (отталкивание) — хочу отгородиться."
+      },
+      {
+        id: "skin_dermis",
+        organ: "Кожа — дерма (кориум)",
+        symptoms: "Родинки, уплотнения, акне, угри, меланома, гнойнички (в PCL)",
+        layerId: "old_meso",
+        brain: "Мозжечок",
+        conflict: "Конфликт атаки на кожу, обезображивания, загрязнения («меня испачкали словом или делом», «у меня уродливое лицо/тело»).",
+        ca: "Рост пигментированных или беспигментных клеток (утолщение кожи как «брони»).",
+        pcl: "Бактериальный распад, нагноение (прыщи, фурункулы), неприятный запах, отёк.",
+        meaning: "Создать более толстый защитный слой кожи против физической или словесной атаки.",
+        laterality: "Применяется латеральность (левая сторона у правши — мать/ребёнок, правая — партнёр)."
+      },
+      {
+        id: "breast_gland",
+        organ: "Молочная железа (железистая ткань)",
+        symptoms: "Уплотнение в груди, болезненность, ночной пот или выделения (в PCL)",
+        layerId: "old_meso",
+        brain: "Мозжечок",
+        conflict: "Конфликт заботы и ссоры в «гнезде» (тревога за ребёнка/партнёра/дом).",
+        ca: "Рост железистых клеток, чтобы вырабатывать больше молока для «выкармливания» и спасения близкого.",
+        pcl: "Распад прироста бактериями/грибками, отёк, покраснение, температура.",
+        meaning: "Обеспечить больше питания («молока») члену стаи/семьи в беде.",
+        laterality: "У правши: левая грудь — ребёнок/мать/гнездо; правая грудь — партнёр (у левши наоборот)."
+      },
+      {
+        id: "breast_ducts",
+        organ: "Протоки молочных желёз",
+        symptoms: "Потягивание/покалывание (в СА), отёк, покраснение, выделения из соска (в PCL)",
+        layerId: "ecto",
+        brain: "Сенсорная кора",
+        conflict: "Конфликт разделения у груди («у меня забрали ребёнка/партнёра/любимого»).",
+        ca: "Изъязвление внутренней выстилки протоков, снижение чувствительности.",
+        pcl: "Отёк и восстановление протоков (закупорка, болезненность, увеличение груди).",
+        meaning: "Расширить протоки, чтобы легче шло молоко при разлуке.",
+        laterality: "У правши: левая грудь — мать/ребёнок; правая — партнёр (у левши наоборот)."
+      },
+      {
+        id: "bones_joints",
+        organ: "Кости и суставы",
+        symptoms: "Остеопороз/остеолиз (в СА без боли); сильная ноющая боль, артрит, отёк (в PCL)",
+        layerId: "new_meso",
+        brain: "Паренхима мозга",
+        conflict: "Глубокий конфликт самообесценивания (СБТ): «я совершенно ни на что не годен» (шея — несправедливость; поясница — не могу вынести ношу; колени — неспортивность/поражение).",
+        ca: "Разрушение костной ткани (остеолиз, декальцинация) — протекает бессимптомно.",
+        pcl: "Восстановление кости: отёк, растяжение надкостницы (сильная боль!), кальцинация. В итоге кость становится толще и крепче.",
+        meaning: "Сделать скелет прочнее после завершения фазы восстановления.",
+        laterality: "Применяется латеральность + локализация по функции части тела."
+      },
+      {
+        id: "muscles",
+        organ: "Поперечно-полосатые мышцы (трофика)",
+        symptoms: "Мышечная слабость/атрофия (в СА); мышечная боль, спазмы, отёк (в PCL)",
+        layerId: "new_meso",
+        brain: "Паренхима мозга",
+        conflict: "Конфликт самообесценивания в движении/силе («я недостаточно сильный, быстрый, выносливый»).",
+        ca: "Уменьшение мышечной ткани (некроз).",
+        pcl: "Восстановление, боль в мышцах, отёк; в конце — гипертрофия мышцы.",
+        meaning: "Укрепить мышцу к моменту завершения программы.",
+        laterality: "Применяется латеральность (левая/правая сторона)."
+      },
+      {
+        id: "motor_cortex",
+        organ: "Мышцы — двигательная функция",
+        symptoms: "Паралич, слабость, скованность (в СА); судороги, тики (в эпикризисе)",
+        layerId: "ecto",
+        brain: "Двигательная кора",
+        conflict: "Моторный конфликт («не могу убежать», «не могу удержать», «не могу оттолкнуть», «застрял»).",
+        ca: "Снижение двигательной иннервации — частичный или полный паралич (притвориться мёртвым).",
+        pcl: "Восстановление движения, в эпикризисе — тонико-клонические судороги или тики.",
+        meaning: "Обездвижиться («замереть»), чтобы переждать опасность, если бежать невозможно.",
+        laterality: "Применяется перекрёстная латеральность (правая кора управляет левой стороной тела)."
+      },
+      {
+        id: "sinuses_nose",
+        organ: "Носовая полость и пазухи",
+        symptoms: "Сухость в носу (в СА); насморк, заложенность, гайморит, чихание (в PCL)",
+        layerId: "ecto",
+        brain: "Кора (сенсорная)",
+        conflict: "Конфликт «это плохо пахнет!» (предупредительный конфликт: «здесь что-то нечисто, пахнет бедой»).",
+        ca: "Изъязвление слизистой носа (сухость, корочки, иногда носовое кровотечение).",
+        pcl: "Отёк слизистой, обильный насморк, заложенность носа, чихание (эпикризис).",
+        meaning: "Расширить носовые ходы в СА-фазе, чтобы лучше чуять опасность.",
+        laterality: "Применяется латеральность."
+      },
+      {
+        id: "larynx",
+        organ: "Гортань (слизистая)",
+        symptoms: "Осиплость, потеря голоса, ларингит, сухой кашель (в PCL)",
+        layerId: "ecto",
+        brain: "Кора (территориальная зона)",
+        conflict: "Конфликт страха-испуга («я потеряла дар речи от неожиданного испуга», «всё рухнуло на моих глазах»).",
+        ca: "Изъязвление слизистой гортани и голосовых связок.",
+        pcl: "Отёк голосовых связок, охриплость или афония, зуд в горле, лающий кашель.",
+        meaning: "Расширить просвет гортани, чтобы сделать глубокий вдох при внезапном испуге.",
+        laterality: "Характерно для правшей женщин (или левшей мужчин) в территориальной зоне."
+      },
+      {
+        id: "bladder",
+        organ: "Мочевой пузырь (слизистая)",
+        symptoms: "Цистит, жжение при мочеиспускании, частые позывы, кровь в моче (в PCL)",
+        layerId: "ecto",
+        brain: "Кора (территориальная зона)",
+        conflict: "Конфликт маркировки территории («не могу пометить или отстоять свои границы», «нарушают моё личное пространство»).",
+        ca: "Изъязвление плоского эпителия мочевого пузыря.",
+        pcl: "Восстановление язв, отёк, жжение, резь, частые позывы (цистит).",
+        meaning: "Увеличить объём пузыря, чтобы лучше «метить территорию».",
+        laterality: "Применяется латеральность и гормональный статус."
+      },
+      {
+        id: "middle_ear",
+        organ: "Среднее ухо (слизистая)",
+        symptoms: "Снижение слуха, полипы; отит, боль, выделения из уха (в PCL)",
+        layerId: "endo",
+        brain: "Ствол мозга",
+        conflict: "Слуховой кусковой конфликт (правое ухо — не могу услышать важную информацию; левое — не могу избавиться от неприятных слов/шума).",
+        ca: "Рост клеток слизистой среднего уха для усиления звукопроводимости.",
+        pcl: "Гнойный распад (отит), отёк, боль из-за давления на барабанную перепонку.",
+        meaning: "Улучшить улавливание желанного или отсечь неприятный звуковой «кусок».",
+        laterality: "Правое ухо — входной звуковой кусок; левое — выходной."
+      },
+      {
+        id: "lymph_nodes",
+        organ: "Лимфатические узлы",
+        symptoms: "Увеличение лимфоузлов, болезненность при пальпации (в PCL)",
+        layerId: "new_meso",
+        brain: "Паренхима мозга",
+        conflict: "Лёгкое самообесценивание (привязано к региону тела: подмышки — партнёр/ребёнок; пах — сексуальная/партнёрская сфера; шея — интеллект/несправедливость).",
+        ca: "Микронекрозы в лимфоузлах (без симптомов).",
+        pcl: "Восстановление, набухание лимфоузла (лимфаденит), умеренная болезненность.",
+        meaning: "Усилить лимфоузел в конце восстановления.",
+        laterality: "Применяется латеральность."
+      },
+      {
+        id: "eyes_retina",
+        organ: "Глаза — сетчатка",
+        symptoms: "Снижение остроты зрения (в СА), отёк сетчатки, отслойка (в PCL, особенно с Синдромом)",
+        layerId: "ecto",
+        brain: "Зрительная кора",
+        conflict: "Конфликт страха со спины / затылочный страх («неизвестная опасность подстерегает сзади», «не вижу, откуда прилетит удар»).",
+        ca: "Снижение функции сетчатки (затемнение участка поля зрения).",
+        pcl: "Отёк и восстановление сетчатки, временное помутнение (при Синдроме — риск отслойки).",
+        meaning: "Фокусировка взгляда в одну сторону или «отключение» страха.",
+        laterality: "Половины сетчатки привязаны к левому/правому полю зрения."
+      }
+    ];
+
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY_NOTES = "gnm_life_notes_v1";
+    const STORAGE_KEY_WIZARD = "gnm_life_wizard_v1";
+
+    let state = {
+      activeTab: "guide",
+      guideSubTab: "layers",
+      searchQuery: "",
+      searchLayerFilter: "all",
+      notesFilterTag: "all",
+      notesSearch: "",
+      notes: [],
+      wizard: {
+        step: 1,
+        laterality: "prawsha",
+        bodySide: "left",
+        organId: "",
+        customSymptom: "",
+        phaseGuess: "pcl",
+        sdhDate: "",
+        sdhCriteria: { unexpected: true, dramatic: true, isolated: true },
+        conflictText: "",
+        tracksText: "",
+        conclusionNote: ""
+      }
+    };
+
+    function loadStorage() {
+      try {
+        const rawNotes = localStorage.getItem(STORAGE_KEY_NOTES);
+        if (rawNotes) {
+          const parsed = JSON.parse(rawNotes);
+          if (Array.isArray(parsed)) state.notes = parsed;
+        }
+        const rawWiz = localStorage.getItem(STORAGE_KEY_WIZARD);
+        if (rawWiz) {
+          const parsedW = JSON.parse(rawWiz);
+          if (parsedW && typeof parsedW === "object") {
+            state.wizard = { ...state.wizard, ...parsedW };
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveNotesStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(state.notes));
+      } catch (e) {}
+    }
+
+    function saveWizardStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WIZARD, JSON.stringify(state.wizard));
+      } catch (e) {}
+    }
+
+    // ==================== HELPERS ====================
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const txt = document.getElementById("toast-text");
+      if (!toast || !txt) return;
+      txt.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2400);
+    }
+
+    function openModal(title, htmlBody) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").innerHTML = htmlBody;
+      document.getElementById("modal-overlay").classList.remove("hidden");
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById("modal-overlay").classList.add("hidden");
+    }
+
+    function getLayer(layerId) {
+      return GERM_LAYERS.find(l => l.id === layerId) || GERM_LAYERS[0];
+    }
+
+    function formatDateTime(iso) {
+      try {
+        const d = new Date(iso);
+        return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " +
+               d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      } catch (e) { return ""; }
+    }
+
+    // ==================== RENDER: TAB 1 - GUIDE ====================
+    function renderGuide() {
+      const subBtns = [
+        { id: "layers", label: "4 Листка" },
+        { id: "laws", label: "5 Законов" },
+        { id: "lat", label: "Латеральность и Треки" }
+      ];
+
+      let html = `
+        <div class="animate-in space-y-4">
+          <div class="bg-slate-200/70 p-1 rounded-xl grid grid-cols-3 gap-1">
+            ${subBtns.map(b => `
+              <button type="button" data-guidesub="${b.id}" class="py-2 px-2 rounded-lg text-xs font-semibold transition ${
+                state.guideSubTab === b.id ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+              }">${b.label}</button>
+            `).join("")}
+          </div>
+      `;
+
+      if (state.guideSubTab === "layers") {
+        html += `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Нажми на любой зародышевый листок, чтобы увидеть управляющий отдел мозга, тип конфликта, реакцию в <b>СА-фазе</b> и <b>PCL-фазе</b>, а также правило латеральности.
+            </p>
+          </div>
+          <div class="space-y-3">
+            ${GERM_LAYERS.map(l => `
+              <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs ${l.accentBorder} cursor-pointer active:scale-[0.99] transition" data-layer-card="${l.id}">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="w-2.5 h-2.5 rounded-full ${l.dotClass}"></span>
+                      <h2 class="text-sm font-bold text-slate-900">${esc(l.name)}</h2>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500 mt-0.5">Мозг: ${esc(l.brain)} · Цвет ГНМ: ${esc(l.colorName)}</p>
+                  </div>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${l.badgeClass}">Подробнее</span>
+                </div>
+                <p class="text-xs text-slate-700 mt-2.5 leading-relaxed">${esc(l.conflictType)}</p>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (state.guideSubTab === "laws") {
+        html += `<div class="space-y-3">`;
+        FIVE_LAWS.forEach(law => {
+          html += `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">${law.num}</span>
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900 leading-snug">${esc(law.title)}</h2>
+                  <p class="text-[11px] text-slate-500">${esc(law.subtitle)}</p>
+                </div>
+              </div>
+              <ul class="space-y-1.5 pl-1 pt-1">
+                ${law.points.map(p => `<li class="text-xs text-slate-700 leading-relaxed flex gap-2"><span class="text-emerald-600 font-bold">•</span><span>${esc(p)}</span></li>`).join("")}
+              </ul>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      } else {
+        html += `
+          <div class="space-y-3">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
+              <div class="flex items-center gap-2 text-emerald-700">
+                <i data-lucide="hand" class="w-4 h-4"></i>
+                <h2 class="text-sm font-bold text-slate-900">Хлопковый тест (Латеральность)</h2>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Похлопай в ладоши, как в театре. Какая рука сверху — та и ведущая (биологическая латеральность, не путать с тем, какой рукой пишешь):
+              </p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                  <div class="text-xs font-bold text-slate-900">Правша (правая сверху)</div>
+                  <p class="text-[11px] text-slate-600 mt-1"><b>Левая сторона тела:</b> мать / ребёнок / «гнездо».</p>
+                  <p class="text-[11px] text-slate-600 mt-0.5"><b>Правая сторона:</b> партнёр, коллеги, отец, другие люди.</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+                  <div class="text-xs font-bold text-slate-900">Левша (левая сверху)</div>
+                  <p class="text-[11px] text-slate-600 mt-1"><b>Правая сторона тела:</b> мать / ребёнок / «гнездо».</p>
+                  <p class="text-[11px] text-slate-600 mt-0.5"><b>Левая сторона:</b> партнёр, коллеги, отец, другие люди.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2">
+              <div class="flex items-center gap-2 text-amber-600">
+                <i data-lucide="repeat" class="w-4 h-4"></i>
+                <h2 class="text-sm font-bold text-slate-900">Треки и «зависшее исцеление»</h2>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                В момент СДХ мозг записывает все фоновые детали обстановки: запахи, звуки, слова, людей, время года, еду. Это <b>треки</b>.
+              </p>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Повторный контакт с треком запускает короткий рецидив (кратковременную СА-фазу) и снова переводит орган в PCL-восстановление — так формируются <b>«аллергии»</b> и <b>зависшее исцеление</b> (хронические состояния).
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2">
+              <div class="flex items-center gap-2 text-blue-600">
+                <i data-lucide="droplets" class="w-4 h-4"></i>
+                <h2 class="text-sm font-bold text-slate-900">Синдром (СКТ почек)</h2>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Если одновременно активен конфликт <b>собирательных трубочек почек</b> (беженец, одиночество, «бросили») и любой другой орган находится в PCL-фазе, вода задерживается именно в зоне отёка — симптомы (боль, размер опухоли, отёк мозга) усиливаются в разы.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    // ==================== RENDER: TAB 2 - SEARCH ====================
+    function renderSearch() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = GNM_DATABASE.filter(item => {
+        const layerOk = state.searchLayerFilter === "all" || item.layerId === state.searchLayerFilter;
+        if (!layerOk) return false;
+        if (!q) return true;
+        const hay = `${item.organ} ${item.symptoms} ${item.conflict} ${item.ca} ${item.pcl}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      const filters = [
+        { id: "all", label: "Все" },
+        { id: "endo", label: "Энтодерма" },
+        { id: "old_meso", label: "Ст. мезо" },
+        { id: "new_meso", label: "Нов. мезо" },
+        { id: "ecto", label: "Эктодерма" }
+      ];
+
+      return `
+        <div class="animate-in space-y-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="search-input"
+              type="search"
+              value="${esc(state.searchQuery)}"
+              placeholder="Орган, симптом или конфликт (напр. зуд, почки)..."
+              class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 shadow-xs"
+            />
+            ${state.searchQuery ? `<button id="search-clear" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>` : ""}
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${filters.map(f => `
+              <button type="button" data-layer-filter="${f.id}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                state.searchLayerFilter === f.id
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+              }">${f.label}</button>
+            `).join("")}
+          </div>
+
+          <div class="text-xs text-slate-500 font-medium px-0.5">Найдено программ: ${filtered.length}</div>
+
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-2">
+              <i data-lucide="search-x" class="w-8 h-8 text-slate-300 mx-auto"></i>
+              <p class="text-sm font-semibold text-slate-700">Ничего не найдено</p>
+              <p class="text-xs text-slate-500">Попробуй другое слово (например: «кожа», «кашель», «самообесценивание», «кусок»).</p>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${filtered.map(item => {
+                const l = getLayer(item.layerId);
+                return `
+                  <div data-organ-id="${item.id}" class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs ${l.accentBorder} cursor-pointer active:scale-[0.99] transition space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-sm font-bold text-slate-900 leading-snug">${esc(item.organ)}</h3>
+                      <span class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${l.badgeClass}">${esc(l.name)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed"><span class="font-semibold text-slate-700">Симптомы:</span> ${esc(item.symptoms)}</p>
+                    <p class="text-xs text-slate-700 leading-relaxed"><span class="font-semibold text-emerald-700">СДХ:</span> ${esc(item.conflict)}</p>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ==================== RENDER: TAB 3 - WIZARD ====================
+    function renderWizard() {
+      const w = state.wizard;
+      const steps = [
+        { num: 1, label: "Латеральность" },
+        { num: 2, label: "Орган и фаза" },
+        { num: 3, label: "Поиск СДХ" },
+        { num: 4, label: "Треки и итог" }
+      ];
+
+      const selectedOrgan = GNM_DATABASE.find(o => o.id === w.organId);
+
+      let sideMeaning = "";
+      if (w.bodySide === "center") {
+        sideMeaning = "Центральный/парный или энтодермальный орган (ориентируйся на входной/выходной кусок или общее содержание).";
+      } else if (w.laterality === "prawsha") {
+        sideMeaning = w.bodySide === "left"
+          ? "Для правши ЛЕВАЯ сторона тела = отношения Мать / Ребёнок / «Гнездо»."
+          : "Для правши ПРАВАЯ сторона тела = Партнёр / Коллеги / Отец / Окружающие.";
+      } else {
+        sideMeaning = w.bodySide === "right"
+          ? "Для левши ПРАВАЯ сторона тела = отношения Мать / Ребёнок / «Гнездо»."
+          : "Для левши ЛЕВАЯ сторона тела = Партнёр / Коллеги / Отец / Окружающие.";
+      }
+
+      let bodyHtml = "";
+      if (w.step === 1) {
+        bodyHtml = `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">1. Биологическая латеральность</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Похлопай в ладоши: какая рука сверху?</p>
+              <div class="grid grid-cols-2 gap-2 mt-2.5">
+                <button type="button" data-wiz-lat="prawsha" class="py-2.5 px-3 rounded-xl border text-xs font-semibold transition ${
+                  w.laterality === "prawsha" ? "bg-emerald-600 text-white border-emerald-600" : "bg-slate-50 text-slate-700 border-slate-200"
+                }">Правша (правая сверху)</button>
+                <button type="button" data-wiz-lat="lewsha" class="py-2.5 px-3 rounded-xl border text-xs font-semibold transition ${
+                  w.laterality === "lewsha" ? "bg-emerald-600 text-white border-emerald-600" : "bg-slate-50 text-slate-700 border-slate-200"
+                }">Левша (левая сверху)</button>
+              </div>
+            </div>
+
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Сторона проявления</h2>
+              <div class="grid grid-cols-3 gap-2 mt-2">
+                ${[
+                  { id: "left", label: "Левая" },
+                  { id: "right", label: "Правая" },
+                  { id: "center", label: "Центр / обе" }
+                ].map(s => `
+                  <button type="button" data-wiz-side="${s.id}" class="py-2 px-2 rounded-xl border text-xs font-semibold transition ${
+                    w.bodySide === s.id ? "bg-slate-900 text-white border-slate-900" : "bg-slate-50 text-slate-700 border-slate-200"
+                  }">${s.label}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 leading-relaxed">
+              <b>Подсказка ГНМ:</b> ${esc(sideMeaning)}
+            </div>
+          </div>
+        `;
+      } else if (w.step === 2) {
+        bodyHtml = `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+            <div>
+              <label class="block text-sm font-bold text-slate-900 mb-1.5">2. Выбери орган из базы (необязательно)</label>
+              <select id="wiz-organ-select" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-emerald-500">
+                <option value="">— Выбрать или описать ниже —</option>
+                ${GNM_DATABASE.map(o => `<option value="${o.id}" ${w.organId === o.id ? "selected" : ""}>${esc(o.organ)}</option>`).join("")}
+              </select>
+            </div>
+
+            ${selectedOrgan ? `
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1 text-xs">
+                <div class="font-bold text-slate-900">${esc(getLayer(selectedOrgan.layerId).name)} (${esc(selectedOrgan.brain)})</div>
+                <div class="text-slate-700"><b>Конфликт:</b> ${esc(selectedOrgan.conflict)}</div>
+              </div>
+            ` : ""}
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Опиши симптом своими словами</label>
+              <input id="wiz-custom-symptom" type="text" value="${esc(w.customSymptom)}" placeholder="Напр.: боль в правом колене, отёк" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-sm font-bold text-slate-900 mb-1.5">Текущая фаза СБП по ощущениям</label>
+              <div class="space-y-2">
+                ${[
+                  { id: "ca", title: "СА-фаза (активный конфликт)", desc: "Холодные руки, стресс, навязчивые мысли, раннее пробуждение." },
+                  { id: "pcl", title: "PCL-фаза (восстановление)", desc: "Тёплые руки, усталость, отёк, температура, ноющая боль, аппетит." },
+                  { id: "cycle", title: "Зависшее исцеление / циклы", desc: "Симптом то утихает, то возвращается на тех же треках." }
+                ].map(p => `
+                  <button type="button" data-wiz-phase="${p.id}" class="w-full text-left p-3 rounded-xl border transition ${
+                    w.phaseGuess === p.id ? "bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500" : "bg-slate-50 border-slate-200"
+                  }">
+                    <div class="text-xs font-bold text-slate-900">${p.title}</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">${p.desc}</div>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (w.step === 3) {
+        bodyHtml = `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">3. Точка входа: поиск СДХ</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Отмотай назад до момента перед появлением симптома (если сейчас PCL — ищи событие прямо перед расслаблением/усталостью).</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Когда случился СДХ или КЛ (примерно)?</label>
+              <input id="wiz-sdh-date" type="text" value="${esc(w.sdhDate)}" placeholder="Напр.: 3 дня назад вечером / в ноябре" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Проверка 3-х критериев СДХ:</label>
+              <div class="space-y-1.5">
+                ${[
+                  { key: "unexpected", label: "Неожиданное (как гром среди ясного неба)" },
+                  { key: "dramatic", label: "Драматичное (сильный внутренний отклик)" },
+                  { key: "isolated", label: "Изолированное (пережито внутри без выхода)" }
+                ].map(c => `
+                  <label class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+                    <input type="checkbox" data-wiz-crit="${c.key}" ${w.sdhCriteria[c.key] ? "checked" : ""} class="w-4 h-4 accent-emerald-600 rounded" />
+                    <span class="text-xs text-slate-800">${c.label}</span>
+                  </label>
+                `).join("")}
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Что именно произошло в этот момент?</label>
+              <textarea id="wiz-conflict-text" rows="3" placeholder="Опиши ситуацию и первую биологическую мысль/ощущение..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-500">${esc(w.conflictText)}</textarea>
+            </div>
+          </div>
+        `;
+      } else {
+        const organLabel = selectedOrgan ? selectedOrgan.organ : (w.customSymptom || "Не указан");
+        const phaseLabel = w.phaseGuess === "ca" ? "СА-фаза" : w.phaseGuess === "pcl" ? "PCL-фаза" : "Зависшее исцеление";
+        bodyHtml = `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">4. Треки и итоговая карта разбора</h2>
+              <label class="block text-xs font-bold text-slate-700 mt-2.5 mb-1">Возможные треки (люди, слова, места, запахи):</label>
+              <textarea id="wiz-tracks-text" rows="2" placeholder="Что напоминает о том СДХ и снова включает реакцию?" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-500">${esc(w.tracksText)}</textarea>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-xs text-slate-700">
+              <div class="font-bold text-slate-900 text-sm">Сводка разбора</div>
+              <div><b>Латеральность:</b> ${w.laterality === "prawsha" ? "Правша" : "Левша"} · <b>Сторона:</b> ${w.bodySide === "left" ? "Левая" : w.bodySide === "right" ? "Правая" : "Центр/обе"}</div>
+              <div><b>Орган/симптом:</b> ${esc(organLabel)}</div>
+              <div><b>Фаза:</b> ${phaseLabel}</div>
+              ${w.sdhDate ? `<div><b>Время СДХ:</b> ${esc(w.sdhDate)}</div>` : ""}
+              ${w.conflictText ? `<div><b>Событие (СДХ):</b> ${esc(w.conflictText)}</div>` : ""}
+              ${w.tracksText ? `<div><b>Треки:</b> ${esc(w.tracksText)}</div>` : ""}
+            </div>
+
+            <div class="flex gap-2">
+              <button id="wiz-save-note" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:scale-[0.99] transition flex items-center justify-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                Сохранить в заметки
+              </button>
+              <button id="wiz-reset" type="button" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">
+                Сбросить
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-in space-y-3">
+          <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs">
+            <div class="grid grid-cols-4 gap-1.5">
+              ${steps.map(s => `
+                <button type="button" data-wiz-step="${s.num}" class="flex flex-col items-center gap-1 py-1 rounded-lg transition ${
+                  w.step === s.num ? "bg-emerald-50" : ""
+                }">
+                  <span class="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                    w.step === s.num ? "bg-emerald-600 text-white" : w.step > s.num ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+                  }">${s.num}</span>
+                  <span class="text-[10px] font-semibold leading-tight text-center ${w.step === s.num ? "text-emerald-800" : "text-slate-500"}">${s.label}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          ${bodyHtml}
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="wiz-prev" type="button" ${w.step === 1 ? "disabled" : ""} class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 disabled:opacity-40">
+              ← Назад
+            </button>
+            ${w.step < 4 ? `
+              <button id="wiz-next" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+                Далее →
+              </button>
+            ` : `<div></div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== RENDER: TAB 4 - NOTES ====================
+    function renderNotes() {
+      const tags = ["all", "Разбор", "Трек", "Наблюдение", "Изучение"];
+      const q = state.notesSearch.trim().toLowerCase();
+      const list = state.notes.filter(n => {
+        const tagOk = state.notesFilterTag === "all" || n.tag === state.notesFilterTag;
+        if (!tagOk) return false;
+        if (!q) return true;
+        return `${n.title} ${n.body} ${n.tag}`.toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="animate-in space-y-3">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="notes-search-input" type="search" value="${esc(state.notesSearch)}" placeholder="Поиск по заметкам..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button id="btn-new-note" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Заметка
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${tags.map(t => `
+              <button type="button" data-note-tag="${t}" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold border transition ${
+                state.notesFilterTag === t ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
+              }">${t === "all" ? "Все" : t}</button>
+            `).join("")}
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/80 space-y-2">
+              <i data-lucide="notebook-pen" class="w-8 h-8 text-slate-300 mx-auto"></i>
+              <p class="text-sm font-semibold text-slate-700">Заметок пока нет</p>
+              <p class="text-xs text-slate-500">Создай заметку вручную или сохрани готовый разбор из вкладки «Разбор СДХ».</p>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${list.map(n => `
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 mb-1">${esc(n.tag || "Наблюдение")}</span>
+                      <h3 class="text-sm font-bold text-slate-900 leading-snug">${esc(n.title)}</h3>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-edit-note="${n.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Редактировать">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                      </button>
+                      <button type="button" data-del-note="${n.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Удалить">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <p class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${esc(n.body)}</p>
+                  <div class="text-[10px] text-slate-400">${formatDateTime(n.updatedAt || n.createdAt)}</div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // ==================== MODALS: ORGAN, LAYER, NOTE, BACKUP ====================
+    function openLayerModal(layerId) {
+      const l = getLayer(layerId);
+      const organs = GNM_DATABASE.filter(o => o.layerId === layerId);
+      openModal(`${l.name} (${l.brain})`, `
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs font-semibold ${l.badgeClass}">
+            <span class="w-2 h-2 rounded-full ${l.dotClass}"></span> Цвет ГНМ: ${esc(l.colorName)}
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2 text-xs leading-relaxed">
+            <p><b>Тип конфликта:</b> ${esc(l.conflictType)}</p>
+            <p><b>СА-фаза (активная):</b> ${esc(l.caPhase)}</p>
+            <p><b>PCL-фаза (восстановление):</b> ${esc(l.pclPhase)}</p>
+            <p><b>Латеральность:</b> ${esc(l.laterality)}</p>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900 mb-1.5">Органы этого листка в справочнике (${organs.length}):</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${organs.map(o => `
+                <button type="button" data-jump-organ="${o.id}" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:border-emerald-500">
+                  ${esc(o.organ)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function openOrganModal(organId) {
+      const o = GNM_DATABASE.find(x => x.id === organId);
+      if (!o) return;
+      const l = getLayer(o.layerId);
+      openModal(o.organ, `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full border font-semibold ${l.badgeClass}">${esc(l.name)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Мозг: ${esc(o.brain)}</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-950">
+            <b>Биологический конфликт (СДХ):</b><br/>${esc(o.conflict)}
+          </div>
+          <div class="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <p><b>Симптомы:</b> ${esc(o.symptoms)}</p>
+            <p><b>СА-фаза:</b> ${esc(o.ca)}</p>
+            <p><b>PCL-фаза (восстановление):</b> ${esc(o.pcl)}</p>
+            <p><b>Биологический смысл:</b> ${esc(o.meaning)}</p>
+            <p><b>Латеральность:</b> ${esc(o.laterality)}</p>
+          </div>
+          <button type="button" data-use-in-wizard="${o.id}" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition">
+            Перейти к разбору СДХ по этому органу →
+          </button>
+        </div>
+      `);
+    }
+
+    function openNoteEditor(noteId = null) {
+      const existing = noteId ? state.notes.find(n => n.id === noteId) : null;
+      const tags = ["Разбор", "Трек", "Наблюдение", "Изучение"];
+      openModal(existing ? "Редактировать заметку" : "Новая заметка", `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Тег</label>
+            <select id="note-form-tag" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800">
+              ${tags.map(t => `<option value="${t}" ${(existing?.tag || "Наблюдение") === t ? "selected" : ""}>${t}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Заголовок</label>
+            <input id="note-form-title" type="text" value="${esc(existing?.title || "")}" placeholder="Напр.: Реакция на холод / Разбор кожи" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Текст</label>
+            <textarea id="note-form-body" rows="6" placeholder="Запиши наблюдения, СДХ, треки, фазу..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900">${esc(existing?.body || "")}</textarea>
+          </div>
+          <button id="note-form-save" data-edit-id="${existing ? existing.id : ""}" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
+            Сохранить заметку
+          </button>
+        </div>
+      `);
+    }
+
+    function openBackupModal() {
+      openModal("Данные и установка на Android", `
+        <div class="space-y-3 text-xs leading-relaxed">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-950 space-y-1">
+            <div class="font-bold">Как пользоваться как приложением на Android:</div>
+            <p>1. Открой этот файл <b>gnm-life.html</b> в браузере Chrome на Android.</p>
+            <p>2. Нажми меню (три точки ⋮) → <b>«Добавить на главный экран»</b> — иконка «ГНМ life» появится среди приложений.</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="font-bold text-slate-900">Резервная копия заметок (${state.notes.length})</div>
+            <p class="text-slate-600">Все заметки хранятся локально на устройстве. Выгрузи JSON-файл, чтобы перенести данные или сделать бэкап.</p>
+            <div class="flex gap-2">
+              <button id="btn-export-json" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 text-white font-semibold">Скачать JSON</button>
+              <label class="flex-1 py-2 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-center cursor-pointer">
+                Загрузить JSON
+                <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    // ==================== MAIN RENDER & EVENTS ====================
+    function render() {
+      const main = document.getElementById("main-content");
+      const sub = document.getElementById("header-subtitle");
+      const badge = document.getElementById("notes-badge");
+
+      if (state.notes.length > 0) {
+        badge.textContent = String(state.notes.length);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.classList.toggle("text-emerald-700", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+
+      if (state.activeTab === "guide") {
+        sub.textContent = "Справочник · 4 листка и 5 БЗП";
+        main.innerHTML = renderGuide();
+      } else if (state.activeTab === "search") {
+        sub.textContent = "Поиск по симптомам и СДХ";
+        main.innerHTML = renderSearch();
+      } else if (state.activeTab === "wizard") {
+        sub.textContent = `Мастер разбора · Шаг ${state.wizard.step} из 4`;
+        main.innerHTML = renderWizard();
+      } else {
+        sub.textContent = `Личные заметки (${state.notes.length})`;
+        main.innerHTML = renderNotes();
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    document.addEventListener("click", (e) => {
+      const navBtn = e.target.closest(".nav-btn");
+      if (navBtn) {
+        state.activeTab = navBtn.dataset.tab;
+        render();
+        document.getElementById("main-content").scrollTop = 0;
+        return;
+      }
+
+      const guideSub = e.target.closest("[data-guidesub]");
+      if (guideSub) {
+        state.guideSubTab = guideSub.dataset.guidesub;
+        render();
+        return;
+      }
+
+      const layerCard = e.target.closest("[data-layer-card]");
+      if (layerCard) {
+        openLayerModal(layerCard.dataset.layerCard);
+        return;
+      }
+
+      const jumpOrgan = e.target.closest("[data-jump-organ]");
+      if (jumpOrgan) {
+        openOrganModal(jumpOrgan.dataset.jumpOrgan);
+        return;
+      }
+
+      const organCard = e.target.closest("[data-organ-id]");
+      if (organCard) {
+        openOrganModal(organCard.dataset.organId);
+        return;
+      }
+
+      const useWiz = e.target.closest("[data-use-in-wizard]");
+      if (useWiz) {
+        state.wizard.organId = useWiz.dataset.useInWizard;
+        state.wizard.step = 2;
+        state.activeTab = "wizard";
+        saveWizardStorage();
+        closeModal();
+        render();
+        return;
+      }
+
+      const layerFilter = e.target.closest("[data-layer-filter]");
+      if (layerFilter) {
+        state.searchLayerFilter = layerFilter.dataset.layerFilter;
+        render();
+        return;
+      }
+
+      if (e.target.closest("#search-clear")) {
+        state.searchQuery = "";
+        render();
+        return;
+      }
+
+      const wizStep = e.target.closest("[data-wiz-step]");
+      if (wizStep) {
+        state.wizard.step = Number(wizStep.dataset.wizStep);
+        saveWizardStorage();
+        render();
+        return;
+      }
+      if (e.target.closest("#wiz-prev")) {
+        if (state.wizard.step > 1) state.wizard.step--;
+        saveWizardStorage();
+        render();
+        return;
+      }
+      if (e.target.closest("#wiz-next")) {
+        if (state.wizard.step < 4) state.wizard.step++;
+        saveWizardStorage();
+        render();
+        return;
+      }
+      const wizLat = e.target.closest("[data-wiz-lat]");
+      if (wizLat) {
+        state.wizard.laterality = wizLat.dataset.wizLat;
+        saveWizardStorage();
+        render();
+        return;
+      }
+      const wizSide = e.target.closest("[data-wiz-side]");
+      if (wizSide) {
+        state.wizard.bodySide = wizSide.dataset.wizSide;
+        saveWizardStorage();
+        render();
+        return;
+      }
+      const wizPhase = e.target.closest("[data-wiz-phase]");
+      if (wizPhase) {
+        state.wizard.phaseGuess = wizPhase.dataset.wizPhase;
+        saveWizardStorage();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#wiz-save-note")) {
+        const w = state.wizard;
+        const org = GNM_DATABASE.find(o => o.id === w.organId);
+        const title = org ? `Разбор: ${org.organ}` : (w.customSymptom ? `Разбор: ${w.customSymptom}` : "Разбор СДХ");
+        const phaseTxt = w.phaseGuess === "ca" ? "СА-фаза" : w.phaseGuess === "pcl" ? "PCL-фаза" : "Зависшее исцеление";
+        const bodyLines = [
+          `Латеральность: ${w.laterality === "prawsha" ? "Правша" : "Левша"}, сторона: ${w.bodySide === "left" ? "Левая" : w.bodySide === "right" ? "Правая" : "Центр/обе"}`,
+          `Фаза: ${phaseTxt}`,
+          w.customSymptom ? `Симптом: ${w.customSymptom}` : "",
+          w.sdhDate ? `Время СДХ/КЛ: ${w.sdhDate}` : "",
+          w.conflictText ? `Событие (СДХ): ${w.conflictText}` : "",
+          w.tracksText ? `Треки: ${w.tracksText}` : ""
+        ].filter(Boolean).join("\n");
+
+        state.notes.unshift({
+          id: "n_" + Date.now(),
+          tag: "Разбор",
+          title,
+          body: bodyLines,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        });
+        saveNotesStorage();
+        showToast("Разбор сохранён в заметки");
+        state.activeTab = "notes";
+        render();
+        return;
+      }
+
+      if (e.target.closest("#wiz-reset")) {
+        state.wizard = {
+          step: 1, laterality: "prawsha", bodySide: "left", organId: "", customSymptom: "",
+          phaseGuess: "pcl", sdhDate: "", sdhCriteria: { unexpected: true, dramatic: true, isolated: true },
+          conflictText: "", tracksText: "", conclusionNote: ""
+        };
+        saveWizardStorage();
+        showToast("Мастер разбора очищен");
+        render();
+        return;
+      }
+
+      const noteTag = e.target.closest("[data-note-tag]");
+      if (noteTag) {
+        state.notesFilterTag = noteTag.dataset.noteTag;
+        render();
+        return;
+      }
+      if (e.target.closest("#btn-new-note")) {
+        openNoteEditor(null);
+        return;
+      }
+      const editNote = e.target.closest("[data-edit-note]");
+      if (editNote) {
+        openNoteEditor(editNote.dataset.editNote);
+        return;
+      }
+      const delNote = e.target.closest("[data-del-note]");
+      if (delNote) {
+        const id = delNote.dataset.delNote;
+        openModal("Удалить заметку?", `
+          <p class="text-xs text-slate-600">Заметка будет удалена без возможности восстановления.</p>
+          <div class="flex gap-2 pt-2">
+            <button id="confirm-del-note" data-id="${id}" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Удалить</button>
+            <button id="cancel-del-note" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Отмена</button>
+          </div>
+        `);
+        return;
+      }
+      if (e.target.closest("#confirm-del-note")) {
+        const id = e.target.closest("#confirm-del-note").dataset.id;
+        state.notes = state.notes.filter(n => n.id !== id);
+        saveNotesStorage();
+        closeModal();
+        showToast("Заметка удалена");
+        render();
+        return;
+      }
+      if (e.target.closest("#cancel-del-note")) {
+        closeModal();
+        return;
+      }
+      if (e.target.closest("#note-form-save")) {
+        const editId = e.target.closest("#note-form-save").dataset.editId;
+        const tag = document.getElementById("note-form-tag").value;
+        const title = document.getElementById("note-form-title").value.trim() || "Заметка ГНМ";
+        const body = document.getElementById("note-form-body").value.trim();
+        if (!body) {
+          showToast("Напиши текст заметки");
+          return;
+        }
+        if (editId) {
+          state.notes = state.notes.map(n => n.id === editId ? { ...n, tag, title, body, updatedAt: new Date().toISOString() } : n);
+          showToast("Заметка обновлена");
+        } else {
+          state.notes.unshift({
+            id: "n_" + Date.now(),
+            tag, title, body,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+          showToast("Заметка добавлена");
+        }
+        saveNotesStorage();
+        closeModal();
+        render();
+        return;
+      }
+
+      if (e.target.closest("#btn-backup")) {
+        openBackupModal();
+        return;
+      }
+      if (e.target.closest("#btn-export-json")) {
+        const blob = new Blob([JSON.stringify({ app: "ГНМ life", exportedAt: new Date().toISOString(), notes: state.notes }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `gnm-life-backup-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast("Резервная копия скачана");
+        return;
+      }
+      if (e.target.closest("#modal-close") || e.target.id === "modal-overlay") {
+        closeModal();
+        return;
+      }
+    });
+
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "search-input") {
+        const pos = e.target.selectionStart;
+        state.searchQuery = e.target.value;
+        render();
+        const el = document.getElementById("search-input");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (e.target.id === "notes-search-input") {
+        const pos = e.target.selectionStart;
+        state.notesSearch = e.target.value;
+        render();
+        const el = document.getElementById("notes-search-input");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (e.target.id === "wiz-custom-symptom") {
+        state.wizard.customSymptom = e.target.value;
+        saveWizardStorage();
+      } else if (e.target.id === "wiz-sdh-date") {
+        state.wizard.sdhDate = e.target.value;
+        saveWizardStorage();
+      } else if (e.target.id === "wiz-conflict-text") {
+        state.wizard.conflictText = e.target.value;
+        saveWizardStorage();
+      } else if (e.target.id === "wiz-tracks-text") {
+        state.wizard.tracksText = e.target.value;
+        saveWizardStorage();
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "wiz-organ-select") {
+        state.wizard.organId = e.target.value;
+        saveWizardStorage();
+        render();
+      } else if (e.target.dataset.wizCrit) {
+        state.wizard.sdhCriteria[e.target.dataset.wizCrit] = e.target.checked;
+        saveWizardStorage();
+      } else if (e.target.id === "input-import-json") {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result));
+            if (Array.isArray(data.notes)) {
+              state.notes = data.notes;
+              saveNotesStorage();
+              closeModal();
+              showToast(`Импортировано заметок: ${state.notes.length}`);
+              render();
+            } else {
+              showToast("Неверный формат файла");
+            }
+          } catch (err) {
+            showToast("Ошибка чтения JSON");
+          }
+        };
+        reader.readAsText(file);
+      }
+    });
+
+    loadStorage();
+    render();
+  </script>
+  <script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }</script>
+</body>
+</html>
