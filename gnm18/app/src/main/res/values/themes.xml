@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.GNMLife" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#059669</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+    </style>
+</resources>
